@@ -7,7 +7,7 @@ import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { Notice, SelectField, TextField } from "../ui/Field";
 
-interface U { id: string; full_name: string; university: string | null; faculty: string | null; academic_year: string | null; role: "student" | "teacher" | "admin"; plan: "free" | "premium"; is_disabled: boolean; created_at: string }
+interface U { id: string; full_name: string; university: string | null; faculty: string | null; academic_year: string | null; role: "student" | "teacher" | "admin"; plan: "free" | "premium"; plan_until: string | null; is_disabled: boolean; created_at: string }
 const ROLES = ["student", "teacher", "admin"] as const;
 const PLANS = ["free", "premium"] as const;
 const PAGE = 20;
@@ -54,7 +54,7 @@ export function UsersAdmin() {
   const load = useCallback(async (pg: number, search: string) => {
     const sb = getSupabase();
     if (!sb) return setStatus("error");
-    let query = sb.from("profiles").select("id,full_name,university,faculty,academic_year,role,plan,is_disabled,created_at");
+    let query = sb.from("profiles").select("id,full_name,university,faculty,academic_year,role,plan,plan_until,is_disabled,created_at");
     const s = clean(search);
     if (s) query = query.or(`full_name.ilike.%${s}%,university.ilike.%${s}%`);
     const from = pg * PAGE;
@@ -68,9 +68,10 @@ export function UsersAdmin() {
 
   async function patch(u: U, v: Partial<Pick<U, "role" | "plan" | "is_disabled">>) {
     setErr(null);
-    const { error } = await getSupabase()!.from("profiles").update(v).eq("id", u.id);
+    const change = v.plan !== undefined ? { ...v, plan_until: null } : v; // setting a plan by hand means no end date
+    const { error } = await getSupabase()!.from("profiles").update(change).eq("id", u.id);
     if (error) return setErr("auth.error.generic");
-    setRows((r) => r.map((x) => (x.id === u.id ? { ...x, ...v } : x)));
+    setRows((r) => r.map((x) => (x.id === u.id ? { ...x, ...change } : x)));
   }
 
   return (
@@ -89,6 +90,7 @@ export function UsersAdmin() {
                   <p className="font-bold" dir="auto">{u.full_name || "—"}</p>
                   {me && <Chip variant="solid">{t("admin.users.you")}</Chip>}
                   {u.is_disabled && <Chip>{t("admin.users.disabled")}</Chip>}
+                  {u.plan === "premium" && u.plan_until && <Chip>{t("admin.users.premiumUntil", { date: new Date(u.plan_until).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB") })}</Chip>}
                 </div>
                 <p className="text-small text-muted" dir="auto">{[u.university, u.faculty, u.academic_year].filter(Boolean).join(" · ")} · {new Date(u.created_at).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB")}</p>
                 <div className="grid gap-3 sm:grid-cols-3">

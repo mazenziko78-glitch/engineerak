@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n, type Locale, type MessageKey } from "@/i18n";
 import { useAuth } from "@/lib/auth";
+import { isPremium } from "@/lib/plan";
 import { getSupabase } from "@/lib/supabase";
 import { universities } from "@/lib/universities";
 import { RequireAuth } from "../auth/RequireAuth";
@@ -103,6 +104,14 @@ function ProfileForm() {
           {msg && <Notice>{t(msg)}</Notice>}
           <Button type="submit">{t("profile.save")}</Button>
         </form>
+      </Section>
+
+      <Section title={t("plans.current")}>
+        <div className="flex flex-wrap items-center gap-3">
+          <Chip variant={isPremium(profile) ? "solid" : "outline"}>{isPremium(profile) ? t("plans.premium") : t("plans.free")}</Chip>
+          {isPremium(profile) && profile?.plan_until && <span className="text-muted">{t("plans.until", { date: new Date(profile.plan_until).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB") })}</span>}
+          <ButtonLink href="/plans/" variant="secondary">{t("plans.title")}</ButtonLink>
+        </div>
       </Section>
 
       <Section title={t("profile.language")}>

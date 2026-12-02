@@ -15,7 +15,7 @@ const years = ["prep", "1", "2", "3", "4"] as const;
 const yearKey: Record<(typeof years)[number], MessageKey> = {
   prep: "auth.year.prep", "1": "auth.year.1", "2": "auth.year.2", "3": "auth.year.3", "4": "auth.year.4",
 };
-type Errs = Partial<Record<"full_name" | "email" | "password" | "university" | "faculty" | "year" | "form", MessageKey>>;
+type Errs = Partial<Record<"full_name" | "email" | "password" | "university" | "faculty" | "year" | "code" | "form", MessageKey>>;
 
 export function SignUpView() {
   const { t, locale } = useI18n();
@@ -25,6 +25,8 @@ export function SignUpView() {
   const [errors, setErrors] = useState<Errs>({});
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
+  const [plan, setPlan] = useState<"free" | "premium">("free");
+  const [code, setCode] = useState("");
   const [resent, setResent] = useState(false);
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
 
@@ -40,18 +42,24 @@ export function SignUpView() {
     if (!v.university.trim()) x.university = "auth.error.required";
     if (!v.faculty.trim()) x.faculty = "auth.error.required";
     if (!v.year) x.year = "auth.error.required";
+    if (plan === "premium" && !code.trim()) x.code = "auth.error.required";
     setErrors(x);
     if (Object.keys(x).length) return;
     const sb = getSupabase();
     if (!sb) return setErrors({ form: "auth.error.notConfigured" });
     setBusy(true);
+    if (plan === "premium") { // check the code first, so a typo doesn't create an account without Premium
+      const chk = await sb.rpc("check_activation_code", { p_code: code });
+      const st = typeof chk.data === "string" ? chk.data : "invalid";
+      if (st !== "ok") { setBusy(false); return setErrors({ code: ({ expired: "plans.err.expired", used: "plans.err.used" } as Record<string, MessageKey>)[st] ?? "plans.err.invalid" }); }
+    }
     const { data, error } = await sb.auth.signUp({
       email: v.email.trim(),
       password: v.password,
       options: {
         emailRedirectTo: `${window.location.origin}/profile/`,
         // Copied into the profiles table by the database trigger.
-        data: { full_name: v.full_name.trim(), university: v.university.trim(), faculty: v.faculty.trim(), academic_year: v.year, phone: v.phone.trim() || null, locale },
+        data: { full_name: v.full_name.trim(), university: v.university.trim(), faculty: v.faculty.trim(), academic_year: v.year, phone: v.phone.trim() || null, locale, ...(plan === "premium" ? { activation_code: code.trim() } : {}) },
       },
     });
     setBusy(false);
@@ -94,6 +102,21 @@ export function SignUpView() {
           {years.map((y) => <option key={y} value={y}>{t(yearKey[y])}</option>)}
         </SelectField>
         <TextField label={t("auth.phone")} type="tel" dir="ltr" autoComplete="tel" value={v.phone} onChange={set("phone")} />
+        <fieldset className="space-y-2">
+          <legend className="font-semibold">{t("plans.signupChoose")}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(["free", "premium"] as const).map((pl) => (
+              <label key={pl} className={`flex min-h-11 cursor-pointer items-center gap-3 bg-bg p-3 ${plan === pl ? "border-4 border-orange" : "border-2 border-fg"}`}>
+                <input type="radio" name="plan" className="h-5 w-5 accent-orange" checked={plan === pl} onChange={() => { setPlan(pl); setErrors((x) => ({ ...x, code: undefined })); }} />
+                <span>{t(pl === "free" ? "plans.signupFree" : "plans.signupPremium")}</span>
+              </label>
+            ))}
+          </div>
+          {plan === "premium" && (
+            <TextField label={t("plans.codeLabel")} hint={t("plans.codeHint")} dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck={false}
+              value={code} onChange={(e) => { setCode(e.target.value); setErrors((x) => ({ ...x, code: undefined })); }} error={err("code")} />
+          )}
+        </fieldset>
         {errors.form && <Notice>{t(errors.form)}</Notice>}
         <Button type="submit" className="w-full" aria-busy={busy}>{busy ? t("auth.loading") : t("auth.submitSignup")}</Button>
       </form>

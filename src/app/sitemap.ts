@@ -5,7 +5,7 @@ const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://engineerak.pages.dev"
 
 // Fixed pages only. Drawings, sheets and lessons are added from the admin panel at runtime (no rebuild),
 // so they are found by following links from the library pages.
-const paths = ["/", "/soon/", "/drawings/", "/sheets/", "/lessons/", "/teachers/", "/about/", "/terms/", "/privacy/", "/contact/"];
+const paths = ["/", "/soon/", "/plans/", "/drawings/", "/sheets/", "/lessons/", "/teachers/", "/about/", "/terms/", "/privacy/", "/contact/"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

@@ -18,7 +18,7 @@ interface Data { prog: Prog[]; bookmarks: { item_type: Prog["item_type"]; item_i
 
 function Dash() {
   const { t, locale } = useI18n();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [d, setD] = useState<Data | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [tries, setTries] = useState(0);
@@ -113,6 +113,12 @@ function Dash() {
 
   return wrap(
     <>
+      {profile && (!profile.university || !profile.academic_year) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-dashed border-muted p-4">
+          <p className="font-semibold">{t("dash.completeProfile")}</p>
+          <ButtonLink href="/profile/" variant="secondary">{t("dash.editProfile")}</ButtonLink>
+        </div>
+      )}
       <section className={box} aria-labelledby="dc"><h2 id="dc" className={h}>{t("dash.continue")}</h2>
         {cards.length === 0 ? (
           <div className="flex flex-wrap items-center gap-3"><p className="text-muted">{t("dash.startHere")}</p><ButtonLink href="/drawings/">{t("nav.drawings")}</ButtonLink></div>

@@ -13,10 +13,11 @@ export interface Profile {
   phone: string | null;
   role: "student" | "teacher" | "admin";
   plan: "free" | "premium";
+  plan_until: string | null;
   locale: "en" | "ar";
   avatar_url: string | null;
 }
-const COLUMNS = "id,full_name,university,faculty,academic_year,phone,role,plan,locale,avatar_url";
+const COLUMNS = "id,full_name,university,faculty,academic_year,phone,role,plan,plan_until,locale,avatar_url";
 
 interface AuthContext {
   /** false when the Supabase env vars are missing */

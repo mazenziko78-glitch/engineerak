@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useI18n } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { fetchSettings, type SiteSettings } from "@/lib/settings";
@@ -9,9 +10,15 @@ import { MaintenanceScreen } from "../maintenance/MaintenanceScreen";
 import { BottomTabs } from "./BottomTabs";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
+import { LangSwitch } from "./LangSwitch";
+import { ThemeSwitch } from "./ThemeSwitch";
 
-/** Pages that stay reachable during maintenance: the admin panel and the sign-in / password pages. */
+// Loaded only when the pre-launch lock needs it, so normal pages stay light.
+const SoonView = dynamic(() => import("../soon/SoonView").then((m) => m.SoonView), { ssr: false });
+
+/** Pages that stay reachable while the site is locked: the admin panel and the sign-in / password pages (so an admin can get in). */
 const EXEMPT = /^\/(admin|signin|forgot-password|reset-password)(\/|$)/;
+const ON_SOON = /^\/soon(\/|$)/;
 
 function Announcement({ settings }: { settings: SiteSettings }) {
   const { t, locale } = useI18n();
@@ -32,12 +39,15 @@ function Announcement({ settings }: { settings: SiteSettings }) {
 }
 
 /**
- * Global layout (5.1) plus the maintenance gate. The gate is a UX switch read from site_settings on every full page load
- * (no redeploy). If the settings can't be loaded, the site simply opens normally.
+ * Global layout (5.1) plus the two site-wide switches, both read from site_settings on every full page load (no redeploy):
+ *  - Maintenance mode: everyone except admins sees "Still drafting."
+ *  - Pre-launch mode: everyone except admins can only open the Coming soon page.
+ * If the settings can't be loaded, the site simply opens normally.
  */
 export function SiteChrome({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const pathname = usePathname();
+  const router = useRouter();
   const { profile, ready: authReady } = useAuth();
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [settingsReady, setSettingsReady] = useState(false);
@@ -50,12 +60,28 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   }, []);
 
   const maint = !!settings?.maintenance_on;
+  const soon = !!settings?.soon_only;
   const isAdmin = profile?.role === "admin";
-  const blocked = maint && !isAdmin && !EXEMPT.test(pathname);
-  // Content is in the page HTML (good for search engines) but hidden until we know whether maintenance applies.
-  const visible = settingsReady && (!maint || authReady);
+  const exempt = EXEMPT.test(pathname);
+  const blockedMaint = maint && !isAdmin && !exempt;
+  const locked = soon && !isAdmin && !exempt; // visitors may only see /soon/
+  const onSoon = ON_SOON.test(pathname);
+  // Content is in the page HTML (good for search engines) but stays hidden until we know whether a lock applies.
+  const visible = settingsReady && ((!maint && !soon) || authReady);
 
-  if (visible && blocked && settings) return <MaintenanceScreen settings={settings} />;
+  // Pre-launch lock: any other address is replaced by /soon/.
+  useEffect(() => { if (visible && !blockedMaint && locked && !onSoon) router.replace("/soon/"); }, [visible, blockedMaint, locked, onSoon, router]);
+
+  if (visible && blockedMaint && settings) return <MaintenanceScreen settings={settings} />;
+
+  if (visible && locked) {
+    return (
+      <div className="ek-gate min-h-dvh">
+        <div className="flex justify-end gap-2 p-3"><LangSwitch /><ThemeSwitch /></div>
+        <main id="main">{onSoon ? children : <SoonView />}</main>
+      </div>
+    );
+  }
 
   return (
     <div className={`ek-gate flex min-h-dvh flex-col pb-16 md:pb-0 ${visible ? "" : "invisible"}`}>
@@ -63,6 +89,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       {maint && isAdmin && (
         <div className="bg-orange px-4 py-1 text-center text-small font-semibold text-ink">
           {t("maint.adminBar")}{" "}<Link href="/admin/settings/" className="underline underline-offset-4">{t("maint.turnOff")}</Link>
+        </div>
+      )}
+      {soon && isAdmin && (
+        <div className="bg-orange px-4 py-1 text-center text-small font-semibold text-ink">
+          {t("maint.soonBar")}{" "}<Link href="/admin/settings/" className="underline underline-offset-4">{t("maint.turnOff")}</Link>
         </div>
       )}
       {settings && <Announcement settings={settings} />}

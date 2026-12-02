@@ -89,6 +89,12 @@ export function SettingsView() {
       </section>
 
       <section className={box}>
+        <h2 className={h}>{t("admin.settings.soonOnly")}</h2>
+        <Switch on={s.soon_only} onChange={(v) => set("soon_only", v)} label={t("admin.settings.soonOnly")} help={t("admin.settings.soonHelp")} />
+        {s.soon_only && <Notice>{t("admin.settings.warnSoon")}</Notice>}
+      </section>
+
+      <section className={box}>
         <h2 className={h}>{t("admin.settings.announcement")}</h2>
         <Switch on={s.announcement_on} onChange={(v) => set("announcement_on", v)} label={t("admin.settings.announcement")} />
         <div className="grid gap-4 md:grid-cols-2">

@@ -7,6 +7,7 @@ export function Footer() {
   const { t } = useI18n();
   const links = [
     { href: "/teachers/", key: "footer.teachers" },
+    { href: "/plans/", key: "footer.plans" },
     { href: "/about/", key: "footer.about" },
     { href: "/terms/", key: "footer.terms" },
     { href: "/privacy/", key: "footer.privacy" },

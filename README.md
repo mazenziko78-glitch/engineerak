@@ -18,14 +18,21 @@ After changing `.env.local`, stop the dev server (`Ctrl+C`) and start it again.
 
 ## 3. Database (Supabase, free)
 In the Supabase dashboard open **SQL Editor > New query**, paste each file, press **Run**, **in this order**:
-`supabase/migrations/0001_schema.sql`, `0002_functions.sql`, `0003_security.sql`, `0004_difficulty_rank.sql`, `0005_lesson_links.sql`, `0006_admin_stats.sql`, `0007_waitlist.sql`, then `supabase/seed.sql` (sample data, all marked `[PLACEHOLDER]`).
+`supabase/migrations/0001_schema.sql`, `0002_functions.sql`, `0003_security.sql`, `0004_difficulty_rank.sql`, `0005_lesson_links.sql`, `0006_admin_stats.sql`, `0007_waitlist.sql`, `0008_soon_only.sql`, `0009_activation_codes.sql`, then `supabase/seed.sql` (sample data, all marked `[PLACEHOLDER]`).
 A warning about "destructive operations" is normal (a function deletes the user's own account). Press Run query.
 
 ## 4. Sign-in settings (Supabase dashboard)
 1. **Authentication > URL Configuration**: Site URL = your site; Redirect URLs = `https://YOUR-SITE/**` and `http://localhost:3000/**`.
 2. **Authentication > Sign In / Providers > Email**: keep "Confirm email" on, minimum password length 8.
 3. **Email sending (before real students sign up).** Supabase's own sender allows only a few emails an hour. Use a free SMTP provider (for example Brevo, check its current free limit): create an account, SMTP & API > SMTP, make an SMTP key; then in Supabase **Authentication > Emails > SMTP Settings** turn on Custom SMTP and paste the values (the sender address must be one you verified in Brevo).
-4. **Continue with Google (optional).** Google Cloud Console: create a project, OAuth consent screen (External), Credentials > OAuth client ID > Web application. Copy the Callback URL from Supabase **Authentication > Providers > Google** into Google's "Authorized redirect URIs", then paste Google's Client ID and secret into Supabase and enable Google.
+4. **Continue with Google.** Until this is done, the Google button shows "not turned on yet".
+   1. https://console.cloud.google.com > project list > **New project** (name: Engineerak) > Create, then select it.
+   2. **APIs & Services > OAuth consent screen** (or "Google Auth Platform"): app name Engineerak, your support email, audience **External**, your contact email, then save.
+   3. In the same area press **Publish app** (status "In production"). If you skip this, only listed test users can sign in. The basic scopes (email, profile) need no Google review.
+   4. **Credentials > Create credentials > OAuth client ID > Web application.** Under **Authorized redirect URIs** add exactly `https://YOUR-PROJECT-REF.supabase.co/auth/v1/callback` (the same address as your Supabase Project URL plus `/auth/v1/callback`). Create, then copy the **Client ID** and **Client secret**.
+   5. Supabase: **Authentication > Sign In / Providers > Google**: switch on, paste Client ID and Client secret, Save.
+   6. Supabase **Authentication > URL Configuration**: Site URL and Redirect URLs must include your site address (and `http://localhost:3000/**` for testing).
+   Troubleshooting: `redirect_uri_mismatch` = the redirect URI in step 4 is not exactly right. "Access blocked / app not verified" = do step 3. A white page with `provider is not enabled` = do step 5.
 
 ## 5. Make yourself the first admin
 Sign up on the site, then in **SQL Editor** run (change the email):
@@ -44,6 +51,28 @@ Then open `/admin/`.
 
 ## 6b. The "Coming soon" waitlist (`/soon/`)
 Share `https://YOUR-SITE/soon/`. Students leave an email (and optionally university and year). Add `?ref=instagram` (or `tiktok`, `facebook`, ...) to the link you post in each place, and the admin panel (**Waitlist**) shows how many came from where, a 14-day chart, the top universities, and a **Download CSV** button. The public number on the page appears once 10 students have joined. Nobody except admins can read the emails (database rule). Bots can't be fully stopped without a paid captcha: the page has a hidden trap field and a speed check, emails are unique, and you can delete junk rows in the admin panel.
+
+### Premium and activation codes
+- **Admin > Activation codes**: choose how many codes, how long Premium lasts (30, 90, 180, 365 days or forever), how many times each code can be used, an optional last day to use it, and a note (for example the sponsor's name). The database makes the codes (random, like `A1B2-C3D4-E5F6`). Copy them or download a CSV and hand them out. You can see which were used and delete any code.
+- **Students** see `/plans/` (Free and Premium side by side) and type the code there. On the sign-up page they can also choose Premium and enter the code; it is checked before the account is created and the account then starts as Premium. (Google sign-up: activate on `/plans/` after signing in.)
+- A code adds time: if the student is already Premium, the new days are added after their current end date. Premium with no end date stays that way.
+- By hand: **Admin > Users** can set any person to Premium or Free (this clears any end date).
+- Premium drawings, sheets and lessons (the "Premium" tick in the editors) are hidden from everyone else and appear for Premium students and admins. Lists are cached for the visit, so the page reloads itself after a code is accepted.
+- No payment system is connected yet. The price text on `/plans/` is a placeholder.
+
+### Pre-launch lock
+In **Admin > Site settings**, turn on **Pre-launch mode**. From then on every visitor, whatever address they open, sees only the Coming soon page (with the language and theme buttons). Admins (signed in) browse the whole site normally, with an orange bar on top and a link to turn it off. `/signin/`, password pages and `/admin/` stay reachable so you can always get in. It takes effect on the next page load, with no redeploy. Turn it off on launch day.
+
+### Sending emails to the waitlist (free, no server)
+The site does not send marketing email itself (that needs a server). Use a free email-campaign tool:
+1. **Admin > Waitlist > Download CSV.** It has email, name, university, year, language, source.
+2. Open the CSV in Excel or Google Sheets. Make two files, one for `ar` and one for `en` (filter the `language` column), keeping the `email` column (and `name` if you have it).
+3. Create a free account at Brevo (https://www.brevo.com) or MailerLite (https://www.mailerlite.com). Check each one's current free limits first.
+4. Contacts > Import > upload one file > map `email` > create a list ("Waitlist AR"); repeat for English ("Waitlist EN").
+5. Verify your sender address (the "from" email) in the tool, as it asks.
+6. Campaigns > Create > Email. Write the message (your launch day link, one big button), pick the list, send yourself a test, then send or schedule it.
+7. Keep the unsubscribe link the tool adds. People joined to hear about the launch, so write about the launch only.
+Tip: emails sent from a free Gmail/Outlook address often land in spam. For the launch email, a sender on your own domain (cheap) works much better.
 
 ## 7. Deploy to Cloudflare Pages (free)
 1. Put this folder in a GitHub repository.
