@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useI18n } from "@/i18n";
-import { social } from "@/lib/nav";
+import { useContact } from "@/lib/contact";
 
 export function Footer() {
   const { t } = useI18n();
+  const contact = useContact();
+  const social = [["Instagram", contact.instagram], ["Facebook", contact.facebook], ["TikTok", contact.tiktok]].filter(([, u]) => u);
   const links = [
     { href: "/teachers/", key: "footer.teachers" },
     { href: "/plans/", key: "footer.plans" },
@@ -24,11 +26,11 @@ export function Footer() {
           ))}
         </ul>
         <div className="flex flex-col gap-1 text-small text-muted md:items-end">
-          {/* Handle shows as plain text until real social URLs are added in src/lib/nav.ts */}
-          {social.instagram ? (
-            <a href={social.instagram} className="text-link underline underline-offset-4">{t("footer.follow")}</a>
-          ) : (
-            <span dir="ltr">{t("footer.follow")}</span>
+          <span dir="ltr">{t("footer.followHandle", { handle: contact.handle })}</span>
+          {social.length > 0 && (
+            <span className="flex flex-wrap gap-x-4">{social.map(([name, url]) => (
+              <a key={name} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">{name}</a>
+            ))}</span>
           )}
           <span>{t("footer.rights", { year: new Date().getFullYear() })}</span>
         </div>

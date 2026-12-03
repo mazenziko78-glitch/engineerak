@@ -18,7 +18,7 @@ After changing `.env.local`, stop the dev server (`Ctrl+C`) and start it again.
 
 ## 3. Database (Supabase, free)
 In the Supabase dashboard open **SQL Editor > New query**, paste each file, press **Run**, **in this order**:
-`supabase/migrations/0001_schema.sql`, `0002_functions.sql`, `0003_security.sql`, `0004_difficulty_rank.sql`, `0005_lesson_links.sql`, `0006_admin_stats.sql`, `0007_waitlist.sql`, `0008_soon_only.sql`, `0009_activation_codes.sql`, then `supabase/seed.sql` (sample data, all marked `[PLACEHOLDER]`).
+`supabase/migrations/0001_schema.sql`, `0002_functions.sql`, `0003_security.sql`, `0004_difficulty_rank.sql`, `0005_lesson_links.sql`, `0006_admin_stats.sql`, `0007_waitlist.sql`, `0008_soon_only.sql`, `0009_activation_codes.sql`, `0010_pages_contact.sql`, then `supabase/seed.sql` (sample data, all marked `[PLACEHOLDER]`).
 A warning about "destructive operations" is normal (a function deletes the user's own account). Press Run query.
 
 ## 4. Sign-in settings (Supabase dashboard)
@@ -51,6 +51,9 @@ Then open `/admin/`.
 
 ## 6b. The "Coming soon" waitlist (`/soon/`)
 Share `https://YOUR-SITE/soon/`. Students leave an email (and optionally university and year). Add `?ref=instagram` (or `tiktok`, `facebook`, ...) to the link you post in each place, and the admin panel (**Waitlist**) shows how many came from where, a 14-day chart, the top universities, and a **Download CSV** button. The public number on the page appears once 10 students have joined. Nobody except admins can read the emails (database rule). Bots can't be fully stopped without a paid captcha: the page has a hidden trap field and a speed check, emails are unique, and you can delete junk rows in the admin panel.
+
+### Footer pages and contact (About, Terms, Privacy, Contact)
+**Admin > Pages and contact**: set the contact email, the name shown in the footer (for example `@engineerak`), and the Instagram / Facebook / TikTok links (they must start with `https://`); then pick a page and write its text in English and Arabic. Simple formatting works: `# Title`, `## Heading`, `- list item`, `**bold**`, `[text](https://link)`. The footer, the Contact page and the "Coming soon" / maintenance screens use these values. Until a page is written, a `[PLACEHOLDER]` text shows. For Terms and Privacy, have a lawyer check the final text.
 
 ### Premium and activation codes
 - **Admin > Activation codes**: choose how many codes, how long Premium lasts (30, 90, 180, 365 days or forever), how many times each code can be used, an optional last day to use it, and a note (for example the sponsor's name). The database makes the codes (random, like `A1B2-C3D4-E5F6`). Copy them or download a CSV and hand them out. You can see which were used and delete any code.

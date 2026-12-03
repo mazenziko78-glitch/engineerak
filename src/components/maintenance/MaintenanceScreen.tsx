@@ -1,7 +1,7 @@
 "use client";
 import { useI18n } from "@/i18n";
 import type { SiteSettings } from "@/lib/settings";
-import { social } from "@/lib/nav";
+import { useContact } from "@/lib/contact";
 import { Logo } from "../Logo";
 import { LangSwitch } from "../layout/LangSwitch";
 
@@ -11,11 +11,12 @@ import { LangSwitch } from "../layout/LangSwitch";
  */
 export function MaintenanceScreen({ settings }: { settings: SiteSettings }) {
   const { t, locale } = useI18n();
+  const contact = useContact();
   const pick = (en: string, ar: string) => (locale === "ar" && ar ? ar : en);
   const eta = settings.maintenance_eta && new Date(settings.maintenance_eta) > new Date()
     ? new Date(settings.maintenance_eta).toLocaleString(locale === "ar" ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })
     : null;
-  const links = [["Instagram", social.instagram], ["Facebook", social.facebook], ["TikTok", social.tiktok]].filter(([, u]) => u);
+  const links = [["Instagram", contact.instagram], ["Facebook", contact.facebook], ["TikTok", contact.tiktok]].filter(([, u]) => u);
 
   return (
     <div data-theme="dark" className="ek-grid fixed inset-0 z-50 overflow-y-auto text-fg">
@@ -36,7 +37,7 @@ export function MaintenanceScreen({ settings }: { settings: SiteSettings }) {
         <p className="text-small text-muted" dir="ltr">
           {links.length ? links.map(([name, url], i) => (
             <span key={name}>{i > 0 && " · "}<a href={url} className="underline underline-offset-4" target="_blank" rel="noopener noreferrer">{name}</a></span>
-          )) : social.handle}
+          )) : contact.handle}
         </p>
       </main>
     </div>

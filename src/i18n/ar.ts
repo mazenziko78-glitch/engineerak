@@ -605,4 +605,21 @@ export const ar: Record<MessageKey, string> = {
 
   "auth.googleOff": "التسجيل بجوجل لسه مش متفعّل. استخدم الإيميل دلوقتي.",
   "dash.completeProfile": "كمّل بياناتك: ضيف جامعتك وسنتك.",
+
+  "admin.nav.pages": "الصفحات والتواصل",
+  "admin.pages.contact": "بيانات التواصل والسوشيال",
+  "admin.pages.email": "إيميل التواصل",
+  "admin.pages.handle": "الاسم اللي بيظهر في الفوتر",
+  "admin.pages.instagram": "لينك إنستجرام",
+  "admin.pages.facebook": "لينك فيسبوك",
+  "admin.pages.tiktok": "لينك تيك توك",
+  "admin.pages.urlHint": "بيبدأ بـ https://",
+  "admin.pages.badUrl": "اللينك لازم يبدأ بـ https://",
+  "admin.pages.badEmail": "الإيميل ده شكله مش صح.",
+  "admin.pages.bodyEn": "النص (إنجليزي)",
+  "admin.pages.bodyAr": "النص (عربي)",
+  "admin.pages.help": "التنسيق: # عنوان، ## عنوان فرعي، - نقطة، **غامق**، [النص](https://لينك)",
+  "admin.pages.edit": "عدّل الصفحة",
+  "admin.pages.error": "معرفناش نحمّل. شغّل ملف 0010 في Supabase الأول.",
+  "footer.followHandle": "تابعنا {handle}",
 };

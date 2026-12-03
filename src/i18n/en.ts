@@ -603,6 +603,23 @@ export const en = {
 
   "auth.googleOff": "Google sign-in isn't turned on yet. Please use email for now.",
   "dash.completeProfile": "Finish your profile: add your university and year.",
+
+  "admin.nav.pages": "Pages and contact",
+  "admin.pages.contact": "Contact and social links",
+  "admin.pages.email": "Contact email",
+  "admin.pages.handle": "Name shown in the footer",
+  "admin.pages.instagram": "Instagram link",
+  "admin.pages.facebook": "Facebook link",
+  "admin.pages.tiktok": "TikTok link",
+  "admin.pages.urlHint": "Starts with https://",
+  "admin.pages.badUrl": "The link must start with https://",
+  "admin.pages.badEmail": "That email doesn't look right.",
+  "admin.pages.bodyEn": "Text (English)",
+  "admin.pages.bodyAr": "Text (Arabic)",
+  "admin.pages.help": "Formatting: # Title, ## Heading, - list item, **bold**, [text](https://link)",
+  "admin.pages.edit": "Edit the page",
+  "admin.pages.error": "Couldn't load. Run migration 0010 in Supabase first.",
+  "footer.followHandle": "Follow {handle}",
 } as const;
 
 export type MessageKey = keyof typeof en;
