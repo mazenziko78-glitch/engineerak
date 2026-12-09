@@ -22,11 +22,12 @@ async function load(file: File): Promise<{ src: CanvasImageSource; w: number; h:
   return { src: img, w: img.naturalWidth, h: img.naturalHeight, close: () => URL.revokeObjectURL(url) };
 }
 
-export async function compressImage(file: File): Promise<Compressed> {
+export async function compressImage(file: File, opts: { maxSide?: number; maxBytes?: number } = {}): Promise<Compressed> {
+  const maxSide = opts.maxSide ?? MAX_SIDE, maxBytes = opts.maxBytes ?? MAX_BYTES;
   if (!file.type.startsWith("image/")) throw new Error("not an image");
   const img = await load(file);
   try {
-    let scale = Math.min(1, MAX_SIDE / Math.max(img.w, img.h));
+    let scale = Math.min(1, maxSide / Math.max(img.w, img.h));
     let best: Compressed | null = null;
     for (let round = 0; round < 4; round++) {
       const w = Math.max(1, Math.round(img.w * scale)), h = Math.max(1, Math.round(img.h * scale));
@@ -43,7 +44,7 @@ export async function compressImage(file: File): Promise<Compressed> {
         if (!blob || blob.type !== "image/webp") { blob = await toBlob(canvas, "image/jpeg", q); ext = "jpg"; }
         if (!blob) throw new Error("encode");
         best = { blob, ext };
-        if (blob.size <= MAX_BYTES) return best;
+        if (blob.size <= maxBytes) return best;
       }
       scale *= 0.8; // still too big: try a smaller picture
     }

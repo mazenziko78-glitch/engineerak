@@ -19,6 +19,8 @@ const SoonView = dynamic(() => import("../soon/SoonView").then((m) => m.SoonView
 /** Pages that stay reachable while the site is locked: the admin panel and the sign-in / password pages (so an admin can get in). */
 const EXEMPT = /^\/(admin|signin|forgot-password|reset-password)(\/|$)/;
 const ON_SOON = /^\/soon(\/|$)/;
+/** Pages a signed-in person without a phone number may still open (the number page itself, sign-in, and plain information pages). */
+const PHONE_EXEMPT = /^\/(phone|signin|signup|forgot-password|reset-password|soon|about|terms|privacy|contact)(\/|$)/;
 
 function Announcement({ settings }: { settings: SiteSettings }) {
   const { t, locale } = useI18n();
@@ -69,6 +71,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   // Content is in the page HTML (good for search engines) but stays hidden until we know whether a lock applies.
   const visible = settingsReady && ((!maint && !soon) || authReady);
 
+  // Phone number is required: anyone signed in without one (older accounts, Google sign-ups) is asked for it first. Admins are not blocked.
+  const needsPhone = authReady && !!profile && profile.role !== "admin" && !profile.phone;
+  const phoneBlocked = needsPhone && !PHONE_EXEMPT.test(pathname) && !locked && !blockedMaint;
+  useEffect(() => { if (phoneBlocked) router.replace(`/phone/?next=${encodeURIComponent(pathname)}`); }, [phoneBlocked, pathname, router]);
+
   // Pre-launch lock: any other address is replaced by /soon/.
   useEffect(() => { if (visible && !blockedMaint && locked && !onSoon) router.replace("/soon/"); }, [visible, blockedMaint, locked, onSoon, router]);
 
@@ -84,7 +91,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className={`ek-gate flex min-h-dvh flex-col pb-16 md:pb-0 ${visible ? "" : "invisible"}`}>
+    <div className={`ek-gate flex min-h-dvh flex-col pb-16 md:pb-0 ${visible && !phoneBlocked ? "" : "invisible"}`}>
       <a href="#main" className="sr-only z-50 border-2 border-fg bg-bg px-4 py-2 focus:not-sr-only focus:absolute focus:start-2 focus:top-2">{t("a11y.skip")}</a>
       {maint && isAdmin && (
         <div className="bg-orange px-4 py-1 text-center text-small font-semibold text-ink">

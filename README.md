@@ -18,7 +18,7 @@ After changing `.env.local`, stop the dev server (`Ctrl+C`) and start it again.
 
 ## 3. Database (Supabase, free)
 In the Supabase dashboard open **SQL Editor > New query**, paste each file, press **Run**, **in this order**:
-`supabase/migrations/0001_schema.sql`, `0002_functions.sql`, `0003_security.sql`, `0004_difficulty_rank.sql`, `0005_lesson_links.sql`, `0006_admin_stats.sql`, `0007_waitlist.sql`, `0008_soon_only.sql`, `0009_activation_codes.sql`, `0010_pages_contact.sql`, then `supabase/seed.sql` (sample data, all marked `[PLACEHOLDER]`).
+`supabase/migrations/0001_schema.sql`, `0002_functions.sql`, `0003_security.sql`, `0004_difficulty_rank.sql`, `0005_lesson_links.sql`, `0006_admin_stats.sql`, `0007_waitlist.sql`, `0008_soon_only.sql`, `0009_activation_codes.sql`, `0010_pages_contact.sql`, `0011_phone_required.sql`, `0012_contributions.sql`, then `supabase/seed.sql` (sample data, all marked `[PLACEHOLDER]`).
 A warning about "destructive operations" is normal (a function deletes the user's own account). Press Run query.
 
 ## 4. Sign-in settings (Supabase dashboard)
@@ -51,6 +51,12 @@ Then open `/admin/`.
 
 ## 6b. The "Coming soon" waitlist (`/soon/`)
 Share `https://YOUR-SITE/soon/`. Students leave an email (and optionally university and year). Add `?ref=instagram` (or `tiktok`, `facebook`, ...) to the link you post in each place, and the admin panel (**Waitlist**) shows how many came from where, a 14-day chart, the top universities, and a **Download CSV** button. The public number on the page appears once 10 students have joined. Nobody except admins can read the emails (database rule). Bots can't be fully stopped without a paid captcha: the page has a hidden trap field and a speed check, emails are unique, and you can delete junk rows in the admin panel.
+
+### Sent sheets and drawings (`/contribute/` and the Coming soon page)
+Anyone, without an account, can send up to 5 files per submission: sheets as PDF (up to 10 MB) and drawings as plain images (shrunk on the phone to keep them light but readable). The form is also at the bottom of `/soon/`, so people can send things while the pre-launch lock is on. Open **Admin > Sent files**: you see who sent what (name, email, phone, university), open every PDF or image, mark it New / Reviewing / Used / Not used, add an internal note, and delete it (the files are deleted too). Only admins can see the files (private storage). Spam brakes: 5 submissions per email per day, 100 per hour in total, a hidden trap field, and the size/type limits. Free Supabase storage is 1 GB, so delete what you've finished with.
+
+### Phone numbers
+A phone number (Egyptian mobile, like `01012345678`) is required at sign-up and in the profile. Anyone signed in without one (older accounts, or people who joined with Google) is sent to `/phone/` and must add it before using the site (admins are not blocked; the information pages and sign-in pages stay open). Admin > Users shows each person's number and you can search by it. Migration 0011 tidies existing numbers into the `01XXXXXXXXX` form and clears the ones it can't read, so those people are asked again.
 
 ### Footer pages and contact (About, Terms, Privacy, Contact)
 **Admin > Pages and contact**: set the contact email, the name shown in the footer (for example `@engineerak`), and the Instagram / Facebook / TikTok links (they must start with `https://`); then pick a page and write its text in English and Arabic. Simple formatting works: `# Title`, `## Heading`, `- list item`, `**bold**`, `[text](https://link)`. The footer, the Contact page and the "Coming soon" / maintenance screens use these values. Until a page is written, a `[PLACEHOLDER]` text shows. For Terms and Privacy, have a lawyer check the final text.

@@ -7,7 +7,7 @@ import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { Notice, SelectField, TextField } from "../ui/Field";
 
-interface U { id: string; full_name: string; university: string | null; faculty: string | null; academic_year: string | null; role: "student" | "teacher" | "admin"; plan: "free" | "premium"; plan_until: string | null; is_disabled: boolean; created_at: string }
+interface U { id: string; full_name: string; phone: string | null; university: string | null; faculty: string | null; academic_year: string | null; role: "student" | "teacher" | "admin"; plan: "free" | "premium"; plan_until: string | null; is_disabled: boolean; created_at: string }
 const ROLES = ["student", "teacher", "admin"] as const;
 const PLANS = ["free", "premium"] as const;
 const PAGE = 20;
@@ -54,9 +54,9 @@ export function UsersAdmin() {
   const load = useCallback(async (pg: number, search: string) => {
     const sb = getSupabase();
     if (!sb) return setStatus("error");
-    let query = sb.from("profiles").select("id,full_name,university,faculty,academic_year,role,plan,plan_until,is_disabled,created_at");
+    let query = sb.from("profiles").select("id,full_name,phone,university,faculty,academic_year,role,plan,plan_until,is_disabled,created_at");
     const s = clean(search);
-    if (s) query = query.or(`full_name.ilike.%${s}%,university.ilike.%${s}%`);
+    if (s) query = query.or(`full_name.ilike.%${s}%,university.ilike.%${s}%,phone.ilike.%${s}%`);
     const from = pg * PAGE;
     const { data, error } = await query.order("created_at", { ascending: false }).range(from, from + PAGE);
     if (error) return setStatus("error");
@@ -92,7 +92,7 @@ export function UsersAdmin() {
                   {u.is_disabled && <Chip>{t("admin.users.disabled")}</Chip>}
                   {u.plan === "premium" && u.plan_until && <Chip>{t("admin.users.premiumUntil", { date: new Date(u.plan_until).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB") })}</Chip>}
                 </div>
-                <p className="text-small text-muted" dir="auto">{[u.university, u.faculty, u.academic_year].filter(Boolean).join(" · ")} · {new Date(u.created_at).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB")}</p>
+                <p className="text-small text-muted" dir="auto">{[u.phone, u.university, u.faculty, u.academic_year].filter(Boolean).join(" · ")} · {new Date(u.created_at).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB")}</p>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <SelectField label={t("admin.users.role")} value={u.role} disabled={me} onChange={(e) => void patch(u, { role: e.target.value as U["role"] })}>
                     {ROLES.map((r) => <option key={r} value={r}>{t(`admin.role.${r}` as MessageKey)}</option>)}

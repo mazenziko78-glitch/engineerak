@@ -15,6 +15,7 @@ const NAV: { href: string; key: MessageKey }[] = [
   { href: "/admin/partners/", key: "admin.nav.partners" },
   { href: "/admin/waitlist/", key: "admin.nav.waitlist" },
   { href: "/admin/codes/", key: "admin.nav.codes" },
+  { href: "/admin/contributions/", key: "admin.nav.contributions" },
   { href: "/admin/requests/", key: "admin.nav.requests" },
   { href: "/admin/reports/", key: "admin.nav.reports" },
   { href: "/admin/users/", key: "admin.nav.users" },

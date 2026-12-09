@@ -9,6 +9,7 @@ export function Footer() {
   const social = [["Instagram", contact.instagram], ["Facebook", contact.facebook], ["TikTok", contact.tiktok]].filter(([, u]) => u);
   const links = [
     { href: "/teachers/", key: "footer.teachers" },
+    { href: "/contribute/", key: "footer.contribute" },
     { href: "/plans/", key: "footer.plans" },
     { href: "/about/", key: "footer.about" },
     { href: "/terms/", key: "footer.terms" },

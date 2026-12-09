@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useI18n, type MessageKey } from "@/i18n";
 import { authErrorKey, useAuth } from "@/lib/auth";
+import { normalizePhone } from "@/lib/phone";
 import { getSupabase } from "@/lib/supabase";
 import { universities } from "@/lib/universities";
 import { Button } from "../ui/Button";
@@ -15,7 +16,7 @@ const years = ["prep", "1", "2", "3", "4"] as const;
 const yearKey: Record<(typeof years)[number], MessageKey> = {
   prep: "auth.year.prep", "1": "auth.year.1", "2": "auth.year.2", "3": "auth.year.3", "4": "auth.year.4",
 };
-type Errs = Partial<Record<"full_name" | "email" | "password" | "university" | "faculty" | "year" | "code" | "form", MessageKey>>;
+type Errs = Partial<Record<"full_name" | "email" | "password" | "university" | "faculty" | "year" | "phone" | "code" | "form", MessageKey>>;
 
 export function SignUpView() {
   const { t, locale } = useI18n();
@@ -42,6 +43,8 @@ export function SignUpView() {
     if (!v.university.trim()) x.university = "auth.error.required";
     if (!v.faculty.trim()) x.faculty = "auth.error.required";
     if (!v.year) x.year = "auth.error.required";
+    const phone = normalizePhone(v.phone);
+    if (!phone) x.phone = "auth.error.phone";
     if (plan === "premium" && !code.trim()) x.code = "auth.error.required";
     setErrors(x);
     if (Object.keys(x).length) return;
@@ -59,7 +62,7 @@ export function SignUpView() {
       options: {
         emailRedirectTo: `${window.location.origin}/profile/`,
         // Copied into the profiles table by the database trigger.
-        data: { full_name: v.full_name.trim(), university: v.university.trim(), faculty: v.faculty.trim(), academic_year: v.year, phone: v.phone.trim() || null, locale, ...(plan === "premium" ? { activation_code: code.trim() } : {}) },
+        data: { full_name: v.full_name.trim(), university: v.university.trim(), faculty: v.faculty.trim(), academic_year: v.year, phone: normalizePhone(v.phone), locale, ...(plan === "premium" ? { activation_code: code.trim() } : {}) },
       },
     });
     setBusy(false);
@@ -101,7 +104,7 @@ export function SignUpView() {
           <option value="">{t("auth.yearPick")}</option>
           {years.map((y) => <option key={y} value={y}>{t(yearKey[y])}</option>)}
         </SelectField>
-        <TextField label={t("auth.phone")} type="tel" dir="ltr" autoComplete="tel" value={v.phone} onChange={set("phone")} />
+        <TextField label={t("auth.phone")} hint={t("auth.phoneHint")} type="tel" dir="ltr" autoComplete="tel" inputMode="tel" value={v.phone} onChange={set("phone")} error={err("phone")} />
         <fieldset className="space-y-2">
           <legend className="font-semibold">{t("plans.signupChoose")}</legend>
           <div className="grid gap-2 sm:grid-cols-2">

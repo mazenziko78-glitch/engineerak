@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useI18n, type MessageKey } from "@/i18n";
 import { getSupabase } from "@/lib/supabase";
 import { universities } from "@/lib/universities";
+import { ContributeForm } from "../contribute/ContributeForm";
 import { Logo } from "../Logo";
 import { Button } from "../ui/Button";
 import { Chip } from "../ui/Chip";
@@ -98,6 +99,12 @@ export function SoonView() {
           </li>
         ))}
       </ul>
+
+      <section className="space-y-4" aria-labelledby="ct-h">
+        <h2 id="ct-h" className="border-b-2 border-fg pb-2 text-h2">{t("ct.title")}</h2>
+        <p className="text-muted">{t("ct.intro")}</p>
+        <ContributeForm />
+      </section>
     </div>
   );
 }

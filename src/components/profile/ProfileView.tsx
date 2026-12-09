@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n, type Locale, type MessageKey } from "@/i18n";
 import { useAuth } from "@/lib/auth";
+import { normalizePhone } from "@/lib/phone";
 import { isPremium } from "@/lib/plan";
 import { getSupabase } from "@/lib/supabase";
 import { universities } from "@/lib/universities";
@@ -44,9 +45,11 @@ function ProfileForm() {
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!sb || !user) return;
+    const phone = normalizePhone(v.phone);
+    if (!phone) return setMsg("auth.error.phone");
     const { error } = await sb.from("profiles").update({
       full_name: v.full_name.trim(), university: v.university.trim() || null, faculty: v.faculty.trim() || null,
-      academic_year: v.year || null, phone: v.phone.trim() || null,
+      academic_year: v.year || null, phone,
     }).eq("id", user.id);
     setMsg(error ? "auth.error.generic" : "profile.saved");
     if (!error) await refreshProfile();
@@ -100,7 +103,7 @@ function ProfileForm() {
             <option value="">{t("auth.yearPick")}</option>
             {years.map((y) => <option key={y} value={y}>{t(yearKey[y])}</option>)}
           </SelectField>
-          <TextField label={t("auth.phone")} type="tel" dir="ltr" value={v.phone} onChange={set("phone")} />
+          <TextField label={t("auth.phone")} hint={t("auth.phoneHint")} type="tel" dir="ltr" inputMode="tel" value={v.phone} onChange={set("phone")} />
           {msg && <Notice>{t(msg)}</Notice>}
           <Button type="submit">{t("profile.save")}</Button>
         </form>
