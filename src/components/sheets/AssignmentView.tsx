@@ -11,7 +11,7 @@ import { Markdown } from "../ui/Markdown";
 import { Segments } from "../ui/Segments";
 import type { ChoiceItem, ChoiceMark } from "./ChoiceGroup";
 import { QuestionCard } from "./QuestionCard";
-import { AnswerInput, FeedbackBlocks, initialAnswer, isAnswered, toPayload, type Answer } from "./answers";
+import { AnswerInput, FeedbackBlocks, answerLabel, initialAnswer, isAnswered, toPayload, type Answer } from "./answers";
 
 const leavesOf = (it: TreeItem) => (it.parts.length ? it.parts : [it.q]);
 const LETTERS = { en: "abcdefgh", ar: ["أ", "ب", "ج", "د", "هـ", "و", "ز", "ح"] } as const;
@@ -106,7 +106,8 @@ export function AssignmentView({ sheetId, items, onPractice }: { sheetId: string
         {q.image_url && <img src={q.image_url} alt="" className="max-h-64 w-auto max-w-full object-contain" />}
         <AnswerInput q={q} value={answers[q.id]} onChange={() => undefined} disabled mark={mark}
           revealOrder={q.type === "order_steps" && Array.isArray(correctValue) ? (correctValue as string[]) : undefined} />
-        <FeedbackBlocks q={q} result={r ?? null} wasWrong={r?.is_correct !== true} drawingSlug={null} />
+        <FeedbackBlocks q={q} result={r ?? null} wasWrong={r?.is_correct !== true} drawingSlug={null}
+          studentAnswer={skipped[q.id] ? undefined : answerLabel(q, answers[q.id], t, locale)} />
       </div>
     );
   }

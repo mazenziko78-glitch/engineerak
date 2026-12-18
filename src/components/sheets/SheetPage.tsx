@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useI18n } from "@/i18n";
+import { setPageContext } from "@/lib/tutor";
 import { useAuth } from "@/lib/auth";
 import { diffKey } from "@/lib/drawings";
 import { buildTree, fmtTime, getSheet, uuid, type SheetRow, type TreeItem } from "@/lib/sheets";
@@ -51,6 +52,14 @@ export function SheetPage() {
     }).catch(() => { if (!cancel) setLoad({ kind: "error" }); });
     return () => { cancel = true; };
   }, [tries]);
+
+  // Tell the AI tutor which sheet this is (merged into every "Why is this wrong?" request).
+  const tutorTitle = load.kind === "ok" ? (locale === "ar" && load.sheet.title_ar ? load.sheet.title_ar : load.sheet.title_en) : null;
+  useEffect(() => {
+    if (!tutorTitle) return;
+    setPageContext({ pageType: "sheet", title: tutorTitle });
+    return () => setPageContext({});
+  }, [tutorTitle]);
 
   // Practice mode: save the sheet score when a sitting ends (answers were already saved by check_answer).
   useEffect(() => {

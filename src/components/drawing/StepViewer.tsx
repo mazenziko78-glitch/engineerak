@@ -7,7 +7,9 @@ import { GUEST_LIMITS } from "@/lib/access";
 import { fitBox } from "@/lib/drawing/geometry";
 import type { Drawing } from "@/lib/drawing/schema";
 import { getSupabase } from "@/lib/supabase";
+import { setPageContext, type TutorContext } from "@/lib/tutor";
 import { SignupPrompt } from "../auth/SignupPrompt";
+import { ExplainStepButton } from "../tutor/TutorButtons";
 import { Button, ButtonLink } from "../ui/Button";
 import { Chip } from "../ui/Chip";
 import { Notice, TextAreaField } from "../ui/Field";
@@ -16,6 +18,8 @@ import { DrawingSvg } from "./DrawingSvg";
 
 export interface ViewerMeta { id: string; slug: string; practiceSheetId?: string | null; youtubeId?: string | null }
 interface Props {
+  /** Show the "Explain this step" AI button. Default: on for the full viewer, off for compact previews (home demo, admin). */
+  tutor?: boolean;
   drawing: Drawing;
   /** Database identity. Without it (home sample) nothing is saved and the action buttons are hidden. */
   meta?: ViewerMeta | null;
@@ -41,7 +45,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
 }
 const label = "text-small font-semibold uppercase tracking-[0.12em] rtl:tracking-normal";
 
-export function StepViewer({ drawing, meta = null, initialStep = 1, resume = false, limitGuests = true, compact = false }: Props) {
+export function StepViewer({ drawing, meta = null, initialStep = 1, resume = false, limitGuests = true, compact = false, tutor = !compact }: Props) {
   const { t, locale } = useI18n();
   const { user, ready } = useAuth();
   const steps = useMemo(() => [...drawing.steps].sort((a, b) => a.n - b.n), [drawing]);
@@ -77,6 +81,14 @@ export function StepViewer({ drawing, meta = null, initialStep = 1, resume = fal
   const mistake = pick(current.mistake_en, current.mistake_ar);
   const videoHref = meta?.youtubeId && current.video_t != null ? `https://www.youtube.com/watch?v=${meta.youtubeId}&t=${current.video_t}s` : null;
   const drawingTitle = pick(drawing.meta.title_en, drawing.meta.title_ar) ?? "";
+
+  // AI tutor context: the step on screen (only content that is already visible to this student).
+  const tutorContext: TutorContext = { pageType: "drawing", title: drawingTitle, step: { n: shownStep, title }, stepText: text, stepTip: tip, stepMistake: mistake };
+  useEffect(() => {
+    if (meta && tutor && !locked) setPageContext(tutorContext);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meta, tutor, locked, shownStep, locale, title, drawingTitle]);
+  useEffect(() => () => { if (meta) setPageContext({}); }, [meta]);
 
   // ---------- navigation ----------
   const goTo = useCallback((n: number) => { setFull(false); setStep(clamp(n, 1, total)); }, [total]);
@@ -347,6 +359,7 @@ export function StepViewer({ drawing, meta = null, initialStep = 1, resume = fal
                 </div>
               )}
               {videoHref && <a href={videoHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-link underline underline-offset-4">{t("view.video")}</a>}
+              {tutor && <div><ExplainStepButton context={tutorContext} /></div>}
             </>
           )}
 

@@ -659,4 +659,7 @@ export const ar: Record<MessageKey, string> = {
   "admin.ct.rejected": "مش هنستخدمه",
   "admin.ct.from": "من {name}",
   "admin.ct.error": "معرفناش نحمّل. شغّل ملف 0012 في Supabase الأول.",
+  "tutor.why": "ليه ده غلط؟ اسأل Engineerak AI",
+  "tutor.explainStep": "اشرحلي الخطوة دي",
+  "tutor.ask": "اسأل Engineerak AI",
 };

@@ -11,7 +11,7 @@ import { Button } from "../ui/Button";
 import { Notice } from "../ui/Field";
 import { Markdown } from "../ui/Markdown";
 import type { ChoiceItem, ChoiceMark } from "./ChoiceGroup";
-import { AnswerInput, FeedbackBlocks, initialAnswer, isAnswered, toPayload, type Answer } from "./answers";
+import { AnswerInput, FeedbackBlocks, answerLabel, initialAnswer, isAnswered, toPayload, type Answer } from "./answers";
 
 function Loading() {
   const { t } = useI18n();
@@ -132,7 +132,7 @@ export function QuestionCard({ q, runId, readOnly, isLast, embedded = false, onD
           {sol.kind === "idle" && !readOnly && <Button variant="secondary" onClick={openSolution}>{t("sheet.openSolution")}</Button>}
           {sol.kind === "loading" && <Loading />}
           {sol.kind === "none" && <Notice dashed>{t("sheet.noDrawingLinked")}</Notice>}
-          {sol.kind === "ok" && <StepViewer drawing={sol.drawing} compact limitGuests={false} />}
+          {sol.kind === "ok" && <StepViewer drawing={sol.drawing} compact tutor limitGuests={false} />}
         </div>
       ) : (
         <AnswerInput q={q} value={value} onChange={setValue} disabled={phase !== "answering" || readOnly} mark={mark}
@@ -141,7 +141,8 @@ export function QuestionCard({ q, runId, readOnly, isLast, embedded = false, onD
       )}
 
       <div aria-live="polite" className="space-y-3">
-        <FeedbackBlocks q={q} result={result} wasWrong={wasWrong} drawingSlug={phase === "done" ? drawingSlug : null} />
+        <FeedbackBlocks q={q} result={result} wasWrong={wasWrong} drawingSlug={phase === "done" ? drawingSlug : null}
+          studentAnswer={answerLabel(q, wrongChoice, t, locale)} />
         {errKey && errKey !== "sheet.enterNumber" && <Notice>{t(errKey)}</Notice>}
       </div>
 

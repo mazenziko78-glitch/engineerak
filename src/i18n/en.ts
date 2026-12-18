@@ -657,6 +657,9 @@ export const en = {
   "admin.ct.rejected": "Not used",
   "admin.ct.from": "From {name}",
   "admin.ct.error": "Couldn't load. Run migration 0012 in Supabase first.",
+  "tutor.why": "Why is this wrong? Ask Engineerak AI",
+  "tutor.explainStep": "Explain this step",
+  "tutor.ask": "Ask Engineerak AI",
 } as const;
 
 export type MessageKey = keyof typeof en;

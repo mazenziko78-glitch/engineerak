@@ -7,6 +7,7 @@ import { useI18n } from "@/i18n";
 import { useAuth } from "@/lib/auth";
 import { fetchSettings, type SiteSettings } from "@/lib/settings";
 import { MaintenanceScreen } from "../maintenance/MaintenanceScreen";
+import { TutorLoader } from "../tutor/TutorLoader";
 import { BottomTabs } from "./BottomTabs";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
@@ -108,6 +109,7 @@ export function SiteChrome({ children }: { children: ReactNode }) {
       <main id="main" className="flex-1">{children}</main>
       <Footer />
       <BottomTabs />
+      <TutorLoader />
     </div>
   );
 }

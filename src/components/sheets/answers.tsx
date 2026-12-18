@@ -3,8 +3,10 @@ import { useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { useI18n } from "@/i18n";
 import { normalizeNumber, parseOptions, type CheckResult, type QuestionRow } from "@/lib/sheets";
+import type { TutorContext } from "@/lib/tutor";
 import { TextField } from "../ui/Field";
 import { Markdown } from "../ui/Markdown";
+import { WhyWrongButton } from "../tutor/TutorButtons";
 import { ChoiceGroup, type ChoiceItem, type ChoiceMark, type ChoiceValue } from "./ChoiceGroup";
 
 /** What a student has entered. numeric = text, order_steps = ids in the chosen order. */
@@ -36,6 +38,17 @@ export const toPayload = (q: QuestionRow, v: Answer) => ({ value: q.type === "nu
 export function choiceItems(q: QuestionRow, t: (k: "sheet.true" | "sheet.false") => string, locale: string): ChoiceItem[] {
   if (q.type === "true_false") return [{ key: "t", value: true, label: t("sheet.true") }, { key: "f", value: false, label: t("sheet.false") }];
   return parseOptions(q.options).map((o) => ({ key: o.id, value: o.id, label: (locale === "ar" && o.text_ar ? o.text_ar : o.text_en) ?? o.id, image: o.image_url }));
+}
+
+/** Readable text for an answer value (what the student chose / the revealed key), for the AI tutor. Undefined if empty. */
+export function answerLabel(q: QuestionRow, v: unknown, t: (k: "sheet.true" | "sheet.false") => string, locale: string): string | undefined {
+  if (v === null || v === undefined || v === "") return undefined;
+  const opts = parseOptions(q.options);
+  const optText = (id: string) => { const o = opts.find((x) => x.id === id); return (locale === "ar" && o?.text_ar ? o.text_ar : o?.text_en) ?? id; };
+  if (q.type === "order_steps") return Array.isArray(v) ? v.map((id) => optText(String(id))).join(" → ") : undefined;
+  if (q.type === "true_false") return typeof v === "boolean" ? t(v ? "sheet.true" : "sheet.false") : undefined;
+  if (q.type === "mcq") return typeof v === "string" ? optText(v) : undefined;
+  return String(v).trim() || undefined;
 }
 
 /** Order the steps: drag the handle, or use the arrow buttons (keyboard and touch friendly). */
@@ -110,7 +123,7 @@ export function AnswerInput({ q, value, onChange, disabled, mark, error, unit, r
 }
 
 /** Verdict + why, hint, attempts left, and (once revealed) the correct answer, worked solution and drawing link. */
-export function FeedbackBlocks({ q, result, wasWrong, drawingSlug }: { q: QuestionRow; result: CheckResult | null; wasWrong: boolean; drawingSlug: string | null }) {
+export function FeedbackBlocks({ q, result, wasWrong, drawingSlug, studentAnswer }: { q: QuestionRow; result: CheckResult | null; wasWrong: boolean; drawingSlug: string | null; studentAnswer?: string }) {
   const { t, locale } = useI18n();
   const pick = (en?: string | null, ar?: string | null) => (locale === "ar" && ar ? ar : en ?? "");
   if (!result) return null;
@@ -119,12 +132,30 @@ export function FeedbackBlocks({ q, result, wasWrong, drawingSlug }: { q: Questi
   const explanation = pick(result.explanation?.en, result.explanation?.ar);
   const solution = pick(result.solution_en, result.solution_ar);
   const hint = pick(q.hint_en, q.hint_ar);
+
+  // Context for the AI tutor: ONLY what the student has already been shown. The answer key is included only once revealed.
+  const optionTexts = q.type === "numeric" || q.type === "drawing" ? undefined : choiceItems(q, t, locale).map((i) => i.label);
+  const unit = result.unit ? ` ${result.unit}` : "";
+  const revealedKey = result.revealed ? answerLabel(q, result.correct_answer?.value, t, locale) : undefined;
+  const tutorContext: TutorContext = {
+    pageType: "sheet",
+    questionType: q.type as TutorContext["questionType"],
+    question: pick(q.prompt_en, q.prompt_ar),
+    options: optionTexts,
+    studentAnswer: studentAnswer ? `${studentAnswer}${q.type === "numeric" ? unit : ""}` : undefined,
+    attempt: result.attempt_number > 0 ? `${result.attempt_number} / ${q.max_attempts}` : undefined,
+    explanationShown: explanation || undefined,
+    hintShown: wasWrong && !good && hint ? hint : undefined,
+    revealedAnswer: revealedKey ? `${revealedKey}${q.type === "numeric" ? unit : ""}` : undefined,
+    revealedSolution: result.revealed && solution ? solution : undefined,
+  };
   return (
     <div className="space-y-3">
       {checked && (
         <div role="status" className={`space-y-2 border-4 bg-bg p-4 ${good ? "border-ok" : "border-orange"}`}>
           <p className="text-h3 font-bold">{good ? t("sheet.correct") : t("sheet.notQuite")}</p>
           {explanation && (<><p className={small}>{good ? t("sheet.whyRight") : t("sheet.whyWrong")}</p><Markdown text={explanation} /></>)}
+          {!good && q.type !== "drawing" && <WhyWrongButton context={tutorContext} />}
         </div>
       )}
       {wasWrong && !good && hint && (
