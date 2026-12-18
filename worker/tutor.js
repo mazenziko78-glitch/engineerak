@@ -217,11 +217,13 @@ export async function handleTutor(request, env) {
   } catch (err) {
     console.error("tutor ai error", err?.message || err);
     if (isQuotaError(err)) return fail(request, env, 429, "quota_exhausted", lang);
-    return fail(request, env, 502, "ai_error", lang);
+    // TUTOR_DEBUG=1 (wrangler.jsonc vars) shows the real reason in the response. Turn it off when everything works.
+    const dbg = env.TUTOR_DEBUG === "1" ? { detail: String(err?.message || err).slice(0, 400) } : {};
+    return fail(request, env, 502, "ai_error", lang, dbg);
   }
 
   const reply = typeof result?.response === "string" ? result.response.trim() : "";
-  if (!reply) return fail(request, env, 502, "ai_error", lang);
+  if (!reply) return fail(request, env, 502, "ai_error", lang, env.TUTOR_DEBUG === "1" ? { detail: "Empty reply: " + JSON.stringify(result).slice(0, 300) } : {});
 
   return json(request, env, 200, {
     ok: true,

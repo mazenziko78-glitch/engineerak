@@ -22,7 +22,9 @@
     "ALLOWED_ORIGINS": "https://engineerak.engineerak.workers.dev,https://engineerak.pages.dev,http://localhost:3000",
     // "@cf/meta/llama-3.1-8b-instruct-fp8-fast" fits about 3x more answers into the free daily quota.
     "TUTOR_MODEL": "@cf/meta/llama-3.1-8b-instruct",
-    "TUTOR_MAX_TOKENS": "400"
+    "TUTOR_MAX_TOKENS": "400",
+    // TEMPORARY: shows the real AI error in the browser (DevTools > Network > tutor > Response). Remove when it works.
+    "TUTOR_DEBUG": "1"
   },
 
   // OPTIONAL per-IP burst limit (5 requests per 60 s). Needs Wrangler >= 4.36. Uncomment to enable.
