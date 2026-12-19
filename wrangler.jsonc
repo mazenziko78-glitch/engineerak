@@ -20,10 +20,12 @@
   "vars": {
     // Other sites allowed to call /api/tutor. Same-origin always works. Add your custom domain here later.
     "ALLOWED_ORIGINS": "https://engineerak.engineerak.workers.dev,https://engineerak.pages.dev,http://localhost:3000",
-    // Cloudflare retired llama-3.1-8b-instruct on 2026-05-30. Gemma 4 is their recommended efficient model (about 16 Neurons per reply).
-    "TUTOR_MODEL": "@cf/google/gemma-4-26b-a4b-it",
-    // Used automatically if the main model errors (not on quota errors). Set to "" to disable.
-    "TUTOR_FALLBACK_MODEL": "@cf/zai-org/glm-4.7-flash",
+    // Cloudflare retired llama-3.1-8b-instruct on 2026-05-30. Use NON-reasoning models only:
+    // reasoning models (e.g. gemma-4) burn the token budget on hidden thinking and return an empty answer.
+    // Llama 4 Scout officially supports Arabic. About 45 Neurons per reply.
+    "TUTOR_MODEL": "@cf/meta/llama-4-scout-17b-16e-instruct",
+    // Used automatically if the main model errors or returns an empty answer (not on quota errors). "" disables it.
+    "TUTOR_FALLBACK_MODEL": "@cf/mistralai/mistral-small-3.1-24b-instruct",
     "TUTOR_MAX_TOKENS": "400",
     // TEMPORARY: shows the real AI error in the browser (DevTools > Network > tutor > Response). Remove when it works.
     "TUTOR_DEBUG": "1"

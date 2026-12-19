@@ -3,8 +3,9 @@ import { buildSystemPrompt, buildContextBlock, syntheticUserMessage } from "./pr
 
 // Models are retired by Cloudflare from time to time (llama-3.1-8b-instruct was retired on 2026-05-30).
 // Change them in wrangler.jsonc (TUTOR_MODEL / TUTOR_FALLBACK_MODEL), no code change needed.
-const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
-const DEFAULT_FALLBACK = "@cf/zai-org/glm-4.7-flash";
+// Use NON-reasoning models: reasoning models (e.g. gemma-4) spend max_tokens on hidden "thinking" and return an empty answer.
+const DEFAULT_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
+const DEFAULT_FALLBACK = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 
 const LIMITS = {
   maxBodyBytes: 16_000,   // whole request
@@ -226,28 +227,28 @@ export async function handleTutor(request, env) {
   };
   const debug = env.TUTOR_DEBUG === "1";
 
-  let result;
-  let usedModel = model;
-  try {
+  // Try the main model, then the fallback. A thrown error OR an empty answer counts as a failure
+  // (quota errors stop immediately: the fallback would hit the same quota).
+  const models = [model, ...(fallback && fallback !== model ? [fallback] : [])];
+  let result, reply = "", usedModel = model, lastError = null, quotaHit = false;
+  for (const m of models) {
+    usedModel = m;
     try {
-      result = await env.AI.run(model, input);
+      result = await env.AI.run(m, input);
+      reply = extractReply(result);
+      if (reply) { lastError = null; break; }
+      lastError = new Error("empty reply: " + JSON.stringify(result).slice(0, 300));
+      console.error("tutor empty reply", m, JSON.stringify(result).slice(0, 300));
     } catch (err) {
-      if (isQuotaError(err) || !fallback || fallback === model) throw err;
-      console.error("tutor primary model failed, trying fallback", model, err?.message || err);
-      usedModel = fallback;
-      result = await env.AI.run(fallback, input);
+      lastError = err;
+      console.error("tutor model failed", m, err?.message || err);
+      if (isQuotaError(err)) { quotaHit = true; break; }
     }
-  } catch (err) {
-    console.error("tutor ai error", usedModel, err?.message || err);
-    if (isQuotaError(err)) return fail(request, env, 429, "quota_exhausted", lang);
-    // TUTOR_DEBUG=1 (wrangler.jsonc vars) shows the real reason in the response. Turn it off when everything works.
-    return fail(request, env, 502, "ai_error", lang, debug ? { detail: `${usedModel}: ${String(err?.message || err).slice(0, 400)}` } : {});
   }
-
-  const reply = extractReply(result);
   if (!reply) {
-    console.error("tutor empty reply", usedModel, JSON.stringify(result).slice(0, 300));
-    return fail(request, env, 502, "ai_error", lang, debug ? { detail: `${usedModel}: empty reply: ${JSON.stringify(result).slice(0, 300)}` } : {});
+    if (quotaHit) return fail(request, env, 429, "quota_exhausted", lang);
+    // TUTOR_DEBUG=1 (wrangler.jsonc vars) shows the real reason in the response. Turn it off when everything works.
+    return fail(request, env, 502, "ai_error", lang, debug ? { detail: `${usedModel}: ${String(lastError?.message || lastError).slice(0, 400)}` } : {});
   }
 
   return json(request, env, 200, {

@@ -63,7 +63,7 @@ test("explain_wrong (EN) builds context + synthetic question, returns JSON", asy
   assert.equal(j.ok, true);
   assert.match(j.reply, /The rule/);
   const { model, input } = env.calls[0];
-  assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
+  assert.equal(model, "@cf/meta/llama-4-scout-17b-16e-instruct");
   assert.ok(input.max_tokens >= 350 && input.max_tokens <= 450);
   const sys = input.messages[0].content;
   assert.match(sys, /FIRST-ANGLE/);
@@ -191,12 +191,12 @@ test("understands the OpenAI-style response shape and strips <think> blocks", as
 
 test("falls back to the second model when the first is retired", async () => {
   const seen = [];
-  const env = mockEnv((model) => { seen.push(model); if (model.includes("gemma")) throw new Error("5028: deprecated"); return { response: "fallback ok" }; });
+  const env = mockEnv((model) => { seen.push(model); if (model.includes("scout")) throw new Error("5028: deprecated"); return { response: "fallback ok" }; });
   const r = await worker.fetch(post({ lang: "en", messages: [{ role: "user", content: "hi" }] }), env);
   assert.equal(r.status, 200);
   assert.equal((await r.json()).reply, "fallback ok");
   assert.equal(seen.length, 2);
-  assert.match(seen[1], /glm-4.7-flash/);
+  assert.match(seen[1], /mistral-small/);
 });
 
 test("quota errors do not trigger the fallback", async () => {
@@ -213,4 +213,22 @@ test("TUTOR_DEBUG=1 exposes the reason, otherwise it stays hidden", async () => 
   assert.match(on.detail, /5028: boom/);
   const off = await (await worker.fetch(post({ lang: "en", messages: [{ role: "user", content: "x" }] }), mk(false))).json();
   assert.equal(off.detail, undefined);
+});
+
+test("a reasoning model that returns empty content (all tokens spent thinking) triggers the fallback", async () => {
+  const seen = [];
+  const env = mockEnv((m) => { seen.push(m);
+    return m.includes("scout") ? { choices: [{ message: { content: "", reasoning_content: "thinking forever..." } }] } : { response: "real answer" }; });
+  const r = await worker.fetch(post({ lang: "en", messages: [{ role: "user", content: "hi" }] }), env);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).reply, "real answer");
+  assert.equal(seen.length, 2);
+});
+
+test("both models empty -> 502 with the reason in debug mode", async () => {
+  const env = mockEnv(() => ({ choices: [{ message: { content: "", reasoning_content: "x" } }] }));
+  env.TUTOR_DEBUG = "1";
+  const r = await worker.fetch(post({ lang: "en", messages: [{ role: "user", content: "hi" }] }), env);
+  assert.equal(r.status, 502);
+  assert.match((await r.json()).detail, /empty reply/);
 });

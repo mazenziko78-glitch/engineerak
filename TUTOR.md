@@ -1,6 +1,6 @@
 # Engineerak AI tutor: integration guide
 
-An AI tutor inside the site: a chat drawer, a **"Why is this wrong? Ask Engineerak AI"** button on wrong sheet answers (practice mode and the assignment review), an **"Explain this step"** button in the drawing viewer, and a floating launcher. It runs on Cloudflare Workers AI (`@cf/google/gemma-4-26b-a4b-it`, with `@cf/zai-org/glm-4.7-flash` as automatic fallback), with no API keys and no extra services. English and Arabic (RTL), 10 messages per day per browser.
+An AI tutor inside the site: a chat drawer, a **"Why is this wrong? Ask Engineerak AI"** button on wrong sheet answers (practice mode and the assignment review), an **"Explain this step"** button in the drawing viewer, and a floating launcher. It runs on Cloudflare Workers AI (`@cf/meta/llama-4-scout-17b-16e-instruct`, with `@cf/mistralai/mistral-small-3.1-24b-instruct` as automatic fallback), with no API keys and no extra services. English and Arabic (RTL), 10 messages per day per browser.
 
 ## What the tutor is allowed to see
 
@@ -56,9 +56,11 @@ When you get a custom domain, add it to `ALLOWED_ORIGINS` in `wrangler.jsonc`.
 
 ## Free quota (read this)
 
-Cloudflare gives 10,000 Neurons/day free (reset 00:00 UTC). Gemma 4 is listed at 9,091 Neurons per million input tokens and 27,273 per million output tokens. One typical reply (about 900 tokens in, 300 out) costs roughly 16 Neurons, so about **600 replies a day for the whole site**, or about **60 students at the 10-message cap**. When the quota runs out, students get a friendly bilingual "resting, back tomorrow" message and the rest of the site keeps working.
+Cloudflare gives 10,000 Neurons/day free (reset 00:00 UTC). Llama 4 Scout is listed at 24,545 Neurons per million input tokens and 77,273 per million output tokens. One typical reply (about 900 tokens in, 300 out) costs roughly 45 Neurons, so about **220 replies a day for the whole site**, or about **22 students at the 10-message cap**. When the quota runs out, students get a friendly bilingual "resting, back tomorrow" message and the rest of the site keeps working.
 
-**Models get retired.** Cloudflare retired `llama-3.1-8b-instruct` on 2026-05-30. If replies start failing again, change `TUTOR_MODEL` / `TUTOR_FALLBACK_MODEL` in `wrangler.jsonc` (list: developers.cloudflare.com/workers-ai/models/). No code change is needed. With `TUTOR_DEBUG` set to `"1"` the browser's Network tab shows the real reason; set it back to `"0"` (or delete it) once it works.
+**Why not a cheaper model?** `gemma-4-26b-a4b-it` costs about a third of that, but it is a *reasoning* model: it spent the whole 400-token budget on hidden thinking and returned an empty answer (seen on the live site). Cloudflare documents no switch to turn thinking off. If they add one, Gemma becomes the better choice. `llama-3.2-3b-instruct` is cheaper (about 13 Neurons) but weak, especially in Arabic.
+
+**Models get retired, and reasoning models do not work here.** Cloudflare retired `llama-3.1-8b-instruct` on 2026-05-30. If replies start failing again, change `TUTOR_MODEL` / `TUTOR_FALLBACK_MODEL` in `wrangler.jsonc` (list: developers.cloudflare.com/workers-ai/models/). No code change is needed. With `TUTOR_DEBUG` set to `"1"` the browser's Network tab shows the real reason; set it back to `"0"` (or delete it) once it works.
 
 Levers if the quota is not enough: lower the cap (`data-daily-limit="5"` in `TutorLoader.tsx`), or move to the paid Workers plan later.
 
