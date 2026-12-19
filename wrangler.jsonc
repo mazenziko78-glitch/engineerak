@@ -28,7 +28,7 @@
     "TUTOR_FALLBACK_MODEL": "@cf/mistralai/mistral-small-3.1-24b-instruct",
     "TUTOR_MAX_TOKENS": "400",
     // TEMPORARY: shows the real AI error in the browser (DevTools > Network > tutor > Response). Remove when it works.
-    "TUTOR_DEBUG": "1"
+    "TUTOR_DEBUG": "0"
   },
 
   // OPTIONAL per-IP burst limit (5 requests per 60 s). Needs Wrangler >= 4.36. Uncomment to enable.
