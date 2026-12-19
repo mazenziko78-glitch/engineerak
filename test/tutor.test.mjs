@@ -63,7 +63,7 @@ test("explain_wrong (EN) builds context + synthetic question, returns JSON", asy
   assert.equal(j.ok, true);
   assert.match(j.reply, /The rule/);
   const { model, input } = env.calls[0];
-  assert.equal(model, "@cf/meta/llama-3.1-8b-instruct");
+  assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
   assert.ok(input.max_tokens >= 350 && input.max_tokens <= 450);
   const sys = input.messages[0].content;
   assert.match(sys, /FIRST-ANGLE/);
@@ -179,4 +179,38 @@ test("explain_step builds step context", async () => {
   assert.match(sys, /Current drawing step: Step 3 — ارسم الدائرة/);
   assert.match(sys, /Common mistake note/);
   assert.match(env.calls[0].input.messages.at(-1).content, /اشرحلي الخطوة/);
+});
+
+test("understands the OpenAI-style response shape and strips <think> blocks", async () => {
+  const env = mockEnv(() => ({ choices: [{ message: { content: "<think>secret reasoning</think>**The rule:** ok" } }] }));
+  const r = await worker.fetch(post({ lang: "en", messages: [{ role: "user", content: "hi" }] }), env);
+  assert.equal(r.status, 200);
+  const j = await r.json();
+  assert.equal(j.reply, "**The rule:** ok");
+});
+
+test("falls back to the second model when the first is retired", async () => {
+  const seen = [];
+  const env = mockEnv((model) => { seen.push(model); if (model.includes("gemma")) throw new Error("5028: deprecated"); return { response: "fallback ok" }; });
+  const r = await worker.fetch(post({ lang: "en", messages: [{ role: "user", content: "hi" }] }), env);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).reply, "fallback ok");
+  assert.equal(seen.length, 2);
+  assert.match(seen[1], /glm-4.7-flash/);
+});
+
+test("quota errors do not trigger the fallback", async () => {
+  const seen = [];
+  const env = mockEnv((m) => { seen.push(m); throw new Error("4006: daily free allocation exceeded"); });
+  const r = await worker.fetch(post({ lang: "en", messages: [{ role: "user", content: "hi" }] }), env);
+  assert.equal(r.status, 429);
+  assert.equal(seen.length, 1);
+});
+
+test("TUTOR_DEBUG=1 exposes the reason, otherwise it stays hidden", async () => {
+  const mk = (dbg) => { const e = mockEnv(() => { throw new Error("5028: boom"); }); e.TUTOR_FALLBACK_MODEL = ""; if (dbg) e.TUTOR_DEBUG = "1"; return e; };
+  const on = await (await worker.fetch(post({ lang: "en", messages: [{ role: "user", content: "x" }] }), mk(true))).json();
+  assert.match(on.detail, /5028: boom/);
+  const off = await (await worker.fetch(post({ lang: "en", messages: [{ role: "user", content: "x" }] }), mk(false))).json();
+  assert.equal(off.detail, undefined);
 });

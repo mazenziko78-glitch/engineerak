@@ -1,7 +1,10 @@
 // POST /api/tutor — Engineerak AI Tutor endpoint (Cloudflare Workers AI).
 import { buildSystemPrompt, buildContextBlock, syntheticUserMessage } from "./prompt.js";
 
-const DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct";
+// Models are retired by Cloudflare from time to time (llama-3.1-8b-instruct was retired on 2026-05-30).
+// Change them in wrangler.jsonc (TUTOR_MODEL / TUTOR_FALLBACK_MODEL), no code change needed.
+const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const DEFAULT_FALLBACK = "@cf/zai-org/glm-4.7-flash";
 
 const LIMITS = {
   maxBodyBytes: 16_000,   // whole request
@@ -162,6 +165,15 @@ function isQuotaError(err) {
   return /4006|neuron|daily free allocation|quota|capacity/i.test(msg);
 }
 
+// Workers AI models answer in one of two shapes: { response } (older) or OpenAI-style { choices[0].message.content } (newer).
+export function extractReply(result) {
+  let text = result?.response ?? result?.result?.response ?? result?.choices?.[0]?.message?.content ?? result?.output_text;
+  if (Array.isArray(text)) text = text.map((p) => (typeof p === "string" ? p : p?.text ?? "")).join("");
+  if (typeof text !== "string") return "";
+  // some models wrap their reasoning in <think>…</think>: never show it to students
+  return text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}
+
 // ---------- handler ----------
 
 export async function handleTutor(request, env) {
@@ -206,30 +218,44 @@ export async function handleTutor(request, env) {
   const system = `${buildSystemPrompt(value.lang, value.mode)}\n\n${buildContextBlock(value.context)}`;
   const maxTokens = Math.min(Math.max(parseInt(env.TUTOR_MAX_TOKENS || "400", 10) || 400, 150), 600);
   const model = env.TUTOR_MODEL || DEFAULT_MODEL;
+  const fallback = env.TUTOR_FALLBACK_MODEL === undefined ? DEFAULT_FALLBACK : env.TUTOR_FALLBACK_MODEL;
+  const input = {
+    messages: [{ role: "system", content: system }, ...value.messages],
+    max_tokens: maxTokens,
+    temperature: 0.4,
+  };
+  const debug = env.TUTOR_DEBUG === "1";
 
   let result;
+  let usedModel = model;
   try {
-    result = await env.AI.run(model, {
-      messages: [{ role: "system", content: system }, ...value.messages],
-      max_tokens: maxTokens,
-      temperature: 0.4,
-    });
+    try {
+      result = await env.AI.run(model, input);
+    } catch (err) {
+      if (isQuotaError(err) || !fallback || fallback === model) throw err;
+      console.error("tutor primary model failed, trying fallback", model, err?.message || err);
+      usedModel = fallback;
+      result = await env.AI.run(fallback, input);
+    }
   } catch (err) {
-    console.error("tutor ai error", err?.message || err);
+    console.error("tutor ai error", usedModel, err?.message || err);
     if (isQuotaError(err)) return fail(request, env, 429, "quota_exhausted", lang);
     // TUTOR_DEBUG=1 (wrangler.jsonc vars) shows the real reason in the response. Turn it off when everything works.
-    const dbg = env.TUTOR_DEBUG === "1" ? { detail: String(err?.message || err).slice(0, 400) } : {};
-    return fail(request, env, 502, "ai_error", lang, dbg);
+    return fail(request, env, 502, "ai_error", lang, debug ? { detail: `${usedModel}: ${String(err?.message || err).slice(0, 400)}` } : {});
   }
 
-  const reply = typeof result?.response === "string" ? result.response.trim() : "";
-  if (!reply) return fail(request, env, 502, "ai_error", lang, env.TUTOR_DEBUG === "1" ? { detail: "Empty reply: " + JSON.stringify(result).slice(0, 300) } : {});
+  const reply = extractReply(result);
+  if (!reply) {
+    console.error("tutor empty reply", usedModel, JSON.stringify(result).slice(0, 300));
+    return fail(request, env, 502, "ai_error", lang, debug ? { detail: `${usedModel}: empty reply: ${JSON.stringify(result).slice(0, 300)}` } : {});
+  }
 
   return json(request, env, 200, {
     ok: true,
     reply,
     lang: value.lang,
     mode: value.mode,
+    ...(debug ? { model: usedModel } : {}),
     ...(result.usage ? { usage: result.usage } : {}),
   });
 }

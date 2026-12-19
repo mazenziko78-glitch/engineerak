@@ -1,6 +1,6 @@
 # Engineerak AI tutor: integration guide
 
-An AI tutor inside the site: a chat drawer, a **"Why is this wrong? Ask Engineerak AI"** button on wrong sheet answers (practice mode and the assignment review), an **"Explain this step"** button in the drawing viewer, and a floating launcher. It runs on Cloudflare Workers AI (`@cf/meta/llama-3.1-8b-instruct`), with no API keys and no extra services. English and Arabic (RTL), 10 messages per day per browser.
+An AI tutor inside the site: a chat drawer, a **"Why is this wrong? Ask Engineerak AI"** button on wrong sheet answers (practice mode and the assignment review), an **"Explain this step"** button in the drawing viewer, and a floating launcher. It runs on Cloudflare Workers AI (`@cf/google/gemma-4-26b-a4b-it`, with `@cf/zai-org/glm-4.7-flash` as automatic fallback), with no API keys and no extra services. English and Arabic (RTL), 10 messages per day per browser.
 
 ## What the tutor is allowed to see
 
@@ -56,12 +56,11 @@ When you get a custom domain, add it to `ALLOWED_ORIGINS` in `wrangler.jsonc`.
 
 ## Free quota (read this)
 
-Cloudflare gives 10,000 Neurons/day free (reset 00:00 UTC). Listed rates for `llama-3.1-8b-instruct`: 25,608 Neurons per million input tokens and 75,147 per million output tokens. One typical reply (about 900 tokens in, 300 out) costs roughly 45 Neurons, so about **200 replies a day for the whole site**, or about **20 students at the 10-message cap**. With a few hundred sign-ups the quota can run out on busy days. When it does, students get a friendly bilingual "resting, back tomorrow" message and the rest of the site keeps working.
+Cloudflare gives 10,000 Neurons/day free (reset 00:00 UTC). Gemma 4 is listed at 9,091 Neurons per million input tokens and 27,273 per million output tokens. One typical reply (about 900 tokens in, 300 out) costs roughly 16 Neurons, so about **600 replies a day for the whole site**, or about **60 students at the 10-message cap**. When the quota runs out, students get a friendly bilingual "resting, back tomorrow" message and the rest of the site keeps working.
 
-Levers, cheapest first:
-1. `TUTOR_MODEL` = `@cf/meta/llama-3.1-8b-instruct-fp8-fast` (about 3x more replies per day; test the Arabic first).
-2. Lower the cap: `data-daily-limit="5"` in `TutorLoader.tsx`.
-3. Paid Workers plan later (pay per use above the free amount).
+**Models get retired.** Cloudflare retired `llama-3.1-8b-instruct` on 2026-05-30. If replies start failing again, change `TUTOR_MODEL` / `TUTOR_FALLBACK_MODEL` in `wrangler.jsonc` (list: developers.cloudflare.com/workers-ai/models/). No code change is needed. With `TUTOR_DEBUG` set to `"1"` the browser's Network tab shows the real reason; set it back to `"0"` (or delete it) once it works.
+
+Levers if the quota is not enough: lower the cap (`data-daily-limit="5"` in `TutorLoader.tsx`), or move to the paid Workers plan later.
 
 The daily cap lives in the browser (`localStorage`), so a student can reset it by clearing site data. A hard per-user cap needs sign-in based counting on the server (Supabase), which I can add. The optional per-IP burst limiter in `wrangler.jsonc` (uncomment `ratelimits`, Wrangler 4.36+) stops rapid abuse but is not a daily cap.
 
@@ -78,7 +77,7 @@ I tested everything against a real production build with a **fake backend and a 
 
 **Arabic sheet** (switch the site to عربي)
 - [ ] The drawer opens from the left, text is RTL, button and counter are Arabic.
-- [ ] The reply is in simple Arabic with English terms in brackets. **Read several replies critically: Llama 3.1 8B's Arabic can be weak.** If it is, tell me and I will tune the prompt or we change the model.
+- [ ] The reply is in simple Arabic with English terms in brackets. **Read several replies critically: The model's Arabic quality is unverified.** If it is, tell me and I will tune the prompt or we change the model.
 
 **Drawing viewer**
 - [ ] On `/drawings/view/`, **Explain this step** explains the step on screen and ends with a check-question. Move to another step and press it again: the thread restarts for the new step.
@@ -99,4 +98,4 @@ I tested everything against a real production build with a **fake backend and a 
 
 - The tutor cannot see images or the SVG, only the text you give it (question text, option texts, step text/tip/mistake). Questions that depend on a picture get weaker help, so write option texts that describe the figure.
 - It assumes **first-angle** projection (Egyptian curriculum) unless `context.projection` says otherwise. Confirm that is right for your sheets.
-- Free-tier 8B model: good for explaining rules, can still slip on numeric problems. The widget says "AI can make mistakes. Check against your lesson."
+- Free-tier model: good for explaining rules, can still slip on numeric problems. The widget says "AI can make mistakes. Check against your lesson."

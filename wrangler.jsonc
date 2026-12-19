@@ -20,8 +20,10 @@
   "vars": {
     // Other sites allowed to call /api/tutor. Same-origin always works. Add your custom domain here later.
     "ALLOWED_ORIGINS": "https://engineerak.engineerak.workers.dev,https://engineerak.pages.dev,http://localhost:3000",
-    // "@cf/meta/llama-3.1-8b-instruct-fp8-fast" fits about 3x more answers into the free daily quota.
-    "TUTOR_MODEL": "@cf/meta/llama-3.1-8b-instruct",
+    // Cloudflare retired llama-3.1-8b-instruct on 2026-05-30. Gemma 4 is their recommended efficient model (about 16 Neurons per reply).
+    "TUTOR_MODEL": "@cf/google/gemma-4-26b-a4b-it",
+    // Used automatically if the main model errors (not on quota errors). Set to "" to disable.
+    "TUTOR_FALLBACK_MODEL": "@cf/zai-org/glm-4.7-flash",
     "TUTOR_MAX_TOKENS": "400",
     // TEMPORARY: shows the real AI error in the browser (DevTools > Network > tutor > Response). Remove when it works.
     "TUTOR_DEBUG": "1"
