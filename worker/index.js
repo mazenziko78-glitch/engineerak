@@ -5,6 +5,7 @@
 // If your project already has a Worker entry file, copy the two lines that
 // route /api/tutor into its fetch handler instead of replacing it.
 import { handleTutor } from "./tutor.js";
+import { handleTranslate } from "./translate.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -12,6 +13,10 @@ export default {
 
     if (pathname === "/api/tutor") {
       return handleTutor(request, env);
+    }
+
+    if (pathname === "/api/translate") {
+      return handleTranslate(request, env);
     }
 
     if (env.ASSETS) return env.ASSETS.fetch(request);
